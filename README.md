@@ -1,5 +1,10 @@
 # Course Catalog — Advanced Web Technologies (Lab 1)
+**Full Name:** [Zhumabay Nurzhan]  
+**Group:** [IT3-2301 ]  
+**Lab Number:** Lab 2 (Styling with Tailwind CSS & shadcn/ui)  
 
+## Project Description
+This project is a course catalog application updated for Lab 2 with Tailwind CSS styling, responsive grid layout, and shadcn/ui components (Card, Button, Badge).
 This project is a semester course catalog application built as part of the "Advanced Web Technologies" course, practicing modern web development patterns with Next.js 16 and React.
 
 ## 🚀 Features Implemented
