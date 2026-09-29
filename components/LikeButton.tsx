@@ -1,6 +1,7 @@
-'use client';
+"use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 type LikeButtonProps = {
   initialLikes: number;
@@ -11,9 +12,8 @@ export default function LikeButton({ initialLikes }: LikeButtonProps) {
   const [hasLiked, setHasLiked] = useState<boolean>(false);
 
   const handleLike = (e: React.MouseEvent<HTMLButtonElement>) => {
-    // Останавливаем всплытие события, чтобы клик не уходил на соседние элементы
     e.stopPropagation();
-    
+
     if (!hasLiked) {
       setLikes((prev) => prev + 1);
       setHasLiked(true);
@@ -24,17 +24,19 @@ export default function LikeButton({ initialLikes }: LikeButtonProps) {
   };
 
   return (
-    <button 
-      onClick={handleLike}
+    <Button
       type="button"
-      className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-semibold transition-all duration-300 cursor-pointer ${
-        hasLiked 
-          ? 'bg-rose-500 text-white shadow-md shadow-rose-200 scale-105' 
-          : 'bg-rose-50 text-rose-600 hover:bg-rose-100 hover:scale-105'
+      variant="like"
+      size="default"
+      onClick={handleLike}
+      className={`rounded-full px-5 gap-2 ${
+        hasLiked
+          ? "bg-rose-500 text-white hover:bg-rose-600 shadow-md shadow-rose-200 scale-105 dark:bg-rose-600 dark:hover:bg-rose-500 dark:shadow-rose-950/40"
+          : ""
       }`}
     >
-      <span>{hasLiked ? '❤️' : '🤍'}</span> 
+      <span>{hasLiked ? "❤️" : "🤍"}</span>
       <span>{likes}</span>
-    </button>
+    </Button>
   );
 }

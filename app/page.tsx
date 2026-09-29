@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default function Home() {
   return (
@@ -7,21 +9,27 @@ export default function Home() {
         <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 pb-2">
           Master the Future of Web
         </h1>
-        <p className="text-xl text-slate-500 max-w-2xl mx-auto">
+        <p className="text-xl text-slate-500 max-w-2xl mx-auto dark:text-slate-400">
           Explore our advanced curriculum. Learn React, Next.js, AI integration, and robust backend architectures.
         </p>
       </div>
-      
-      <div className="flex gap-4 pt-4">
-        <Link 
-          href="/courses" 
-          className="px-8 py-4 bg-indigo-600 text-white font-semibold rounded-full shadow-lg shadow-indigo-200 hover:bg-indigo-700 hover:-translate-y-1 transition-all duration-300"
+
+      <div className="flex flex-wrap justify-center gap-4 pt-4">
+        <Link
+          href="/courses"
+          className={cn(
+            buttonVariants({ variant: "accent", size: "lg" }),
+            "h-12 rounded-full px-8 text-base shadow-lg"
+          )}
         >
           Explore Courses
         </Link>
-        <Link 
-          href="/about" 
-          className="px-8 py-4 bg-white text-slate-700 font-semibold rounded-full border border-slate-200 shadow-sm hover:border-indigo-300 hover:text-indigo-600 transition-all duration-300"
+        <Link
+          href="/about"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            "h-12 rounded-full px-8 text-base border-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+          )}
         >
           About Project
         </Link>

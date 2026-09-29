@@ -1,17 +1,13 @@
-import { getCourses } from "@/lib/courses";
 import CourseList from "@/components/CourseList";
+import { getCourses } from "@/lib/courses";
 
 export default async function CoursesPage() {
-  const courses = await getCourses();
-
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-4xl font-extrabold text-slate-900 mb-2">Available Courses</h1>
-        <p className="text-slate-500 text-lg">Find the perfect course to advance your skills.</p>
-      </div>
-      
-      <CourseList initialCourses={courses} />
+    <div className="space-y-2">
+      <h1 className="text-2xl font-bold mb-6 text-slate-900 dark:text-slate-50">
+        Course Catalog
+      </h1>
+      <CourseList initialCourses={await getCourses()} />
     </div>
   );
 }
