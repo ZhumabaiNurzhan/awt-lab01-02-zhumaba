@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-// Next.js покажет эту страницу, если мы вызовем notFound()
 export default function CourseNotFound() {
   return (
     <div className="flex flex-col items-center py-20">
