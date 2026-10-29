@@ -1,9 +1,9 @@
 import os
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 app = FastAPI(title="Course Catalog API", version="1.0.0")
 
@@ -52,6 +52,15 @@ class CourseQuery(BaseModel):
     offset: int = Field(default=0, ge=0)
 
 
+class EnrollmentInput(BaseModel):
+    student_name: str = Field(min_length=2, max_length=160, alias="studentName")
+    email: EmailStr
+    course_id: int = Field(gt=0, alias="courseId")
+
+
+ENROLLMENTS: list[dict[str, object]] = []
+
+
 def get_course_query(
     search: str | None = Query(default=None, min_length=1, max_length=100),
     sort_by: Literal["title", "credits", "likes", "id"] = Query(default="id", alias="sortBy"),
@@ -90,3 +99,26 @@ def read_course(course_id: int) -> Course:
         if course.id == course_id:
             return course
     raise HTTPException(status_code=404, detail="Course not found")
+
+
+@app.post("/enrollments", status_code=status.HTTP_201_CREATED)
+def create_enrollment(payload: EnrollmentInput) -> dict[str, object]:
+    if not any(course.id == payload.course_id for course in COURSES):
+        raise HTTPException(status_code=404, detail="Course not found")
+
+    duplicate = any(
+        enrollment["email"] == str(payload.email)
+        and enrollment["courseId"] == payload.course_id
+        for enrollment in ENROLLMENTS
+    )
+    if duplicate:
+        raise HTTPException(status_code=409, detail="Already enrolled in this course")
+
+    enrollment: dict[str, object] = {
+        "id": len(ENROLLMENTS) + 1,
+        "studentName": payload.student_name,
+        "email": str(payload.email),
+        "courseId": payload.course_id,
+    }
+    ENROLLMENTS.append(enrollment)
+    return enrollment
