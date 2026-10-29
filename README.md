@@ -1,30 +1,65 @@
-# Course Catalog — Advanced Web Technologies (Lab 1)
-**Full Name:** [Zhumabay Nurzhan]  
-**Group:** [IT3-2301 ]  
-**Lab Number:** Lab 2 (Styling with Tailwind CSS & shadcn/ui)  
+# Course Catalog — Advanced Web Technologies
 
-## Project Description
-This project is a course catalog application updated for Lab 2 with Tailwind CSS styling, responsive grid layout, and shadcn/ui components (Card, Button, Badge).
-This project is a semester course catalog application built as part of the "Advanced Web Technologies" course, practicing modern web development patterns with Next.js 16 and React.
+**Student:** Zhumabay Nurzhan  
+**Group:** IT3-2301  
+**Project:** Course Catalog (Labs 1–6)
 
-## 🚀 Features Implemented
-* **Project Setup:** Initialized with Next.js 16 (App Router), TypeScript, and Tailwind CSS.
-* **File-Based Routing:** 
-  * `/` — Home page.
-  * `/about` — Information about the project and course.
-  * `/courses` — List of available technical courses.
-  * `/courses/[id]` — Dynamic route for individual course details with static generation (`generateStaticParams`).
-* **Server & Client Component Architecture:** Most parts are Server Components for performance, while the interactive like button (`LikeButton.tsx`) and course search feature (`CourseList.tsx`) are Client Components.
-* **UX & Error Handling:** Configured `loading.tsx` (utilizing a simulated 300ms backend delay) and `not-found.tsx` for handling invalid course IDs.
-* **Bonus:** Client-side real-time course title search and custom smooth Tailwind CSS styling.
+A course catalog built with Next.js 16, React, TypeScript, Tailwind CSS, and shadcn/ui. The repository includes the frontend, a FastAPI backend for Labs 4–5, and a PostgreSQL schema for Lab 6.
 
-## 🛠️ Tech Stack
-* **Framework:** Next.js 16 (App Router)
-* **Language:** TypeScript
-* **Styling:** Tailwind CSS
-* **Deployment:** [Add Vercel deployment link here if deployed]
+## Labs included
 
-## 💻 Getting Started
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/ZhumabaiNurzhan/course-catalog.git](https://github.com/ZhumabaiNurzhan/course-catalog.git) 
+- **Labs 1–2 — Next.js and styling:** App Router pages, dynamic course details, Tailwind CSS, shadcn/ui components, client-side search, and theme toggle.
+- **Lab 3 — UI loading states:** Responsive course-grid skeletons in `app/courses/loading.tsx`.
+- **Lab 4 — REST API:** Pydantic `Course` model, list/detail endpoints, 404 handling, filtering, sorting, and pagination in `backend/main.py`.
+- **Lab 5 — Frontend/backend contract:** Typed API client in `lib/api.ts`, configurable FastAPI CORS, and the `EnrollForm` component backed by `POST /enrollments`.
+- **Lab 6 — PostgreSQL:** Tables, foreign keys, delete/update rules, constraints, indexes, joins, aggregate queries, and a transaction example in `database/schema.sql`.
+
+## Run the frontend
+
+Requirements: Node.js and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Run the FastAPI backend
+
+Requirements: Python 3.10+.
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --reload
+```
+
+The API runs at http://127.0.0.1:8000 and its interactive docs are at http://127.0.0.1:8000/docs.
+
+Available endpoints:
+- `GET /`
+- `GET /courses?search=backend&sortBy=title&order=asc&limit=5&offset=0`
+- `GET /courses/{course_id}`
+- `POST /enrollments` with JSON body `{"studentName":"Nurzhan Example","email":"student@example.com","courseId":2}`
+
+The default CORS allowlist permits `http://localhost:3000` and `http://127.0.0.1:3000`. Override it with a comma-separated `CORS_ORIGINS` environment variable. The frontend API client uses `NEXT_PUBLIC_API_BASE_URL`, defaulting to `http://127.0.0.1:8000`.
+
+## Run the database script
+
+Create a PostgreSQL database, then run:
+
+```bash
+psql -d course_catalog -f database/schema.sql
+```
+
+The SQL file creates `courses`, `students`, and `enrollments`, adds indexes and constraints, seeds example courses, and contains sample join/aggregate queries. Review the example IDs before running the commented transaction with real student/course IDs.
+
+## Notes
+
+- The FastAPI service currently uses in-memory course and enrollment data for the REST API labs; the PostgreSQL schema is provided separately for Lab 6.
+- `EnrollForm` accepts a numeric API course ID. The existing catalog page uses slug-based local course IDs, so connect the form to a course only after mapping that course to its numeric API ID.
+- The API helper is available for components that should call the backend. The existing catalog page still uses its current local course data source unless a component is explicitly switched to `lib/api.ts`.
+- Run `npm run lint` and test both services locally before submitting.
