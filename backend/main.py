@@ -1,9 +1,26 @@
+import os
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 app = FastAPI(title="Course Catalog API", version="1.0.0")
+
+origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+)
 
 
 class Course(BaseModel):
@@ -55,8 +72,15 @@ def list_courses(query: CourseQuery = Depends(get_course_query)) -> list[Course]
     courses = COURSES
     if query.search:
         term = query.search.casefold()
-        courses = [course for course in courses if term in course.title.casefold() or term in course.description.casefold()]
-    courses = sorted(courses, key=lambda course: getattr(course, query.sort_by), reverse=query.order == "desc")
+        courses = [
+            course for course in courses
+            if term in course.title.casefold() or term in course.description.casefold()
+        ]
+    courses = sorted(
+        courses,
+        key=lambda course: getattr(course, query.sort_by),
+        reverse=query.order == "desc",
+    )
     return courses[query.offset : query.offset + query.limit]
 
 
