@@ -11,7 +11,7 @@ A course catalog built with Next.js 16, React, TypeScript, Tailwind CSS, and sha
 - **Labs 1–2 — Next.js and styling:** App Router pages, dynamic course details, Tailwind CSS, shadcn/ui components, client-side search, and theme toggle.
 - **Lab 3 — UI loading states:** Responsive course-grid skeletons in `app/courses/loading.tsx`.
 - **Lab 4 — REST API:** Pydantic `Course` model, list/detail endpoints, 404 handling, filtering, sorting, and pagination in `backend/main.py`.
-- **Lab 5 — Frontend/backend contract:** Typed API client in `lib/api.ts`, `isElective` JSON field, and configurable FastAPI CORS.
+- **Lab 5 — Frontend/backend contract:** Typed API client in `lib/api.ts`, configurable FastAPI CORS, and the `EnrollForm` component backed by `POST /enrollments`.
 - **Lab 6 — PostgreSQL:** Tables, foreign keys, delete/update rules, constraints, indexes, joins, aggregate queries, and a transaction example in `database/schema.sql`.
 
 ## Run the frontend
@@ -43,6 +43,7 @@ Available endpoints:
 - `GET /`
 - `GET /courses?search=backend&sortBy=title&order=asc&limit=5&offset=0`
 - `GET /courses/{course_id}`
+- `POST /enrollments` with JSON body `{"studentName":"Nurzhan Example","email":"student@example.com","courseId":2}`
 
 The default CORS allowlist permits `http://localhost:3000` and `http://127.0.0.1:3000`. Override it with a comma-separated `CORS_ORIGINS` environment variable. The frontend API client uses `NEXT_PUBLIC_API_BASE_URL`, defaulting to `http://127.0.0.1:8000`.
 
@@ -58,6 +59,7 @@ The SQL file creates `courses`, `students`, and `enrollments`, adds indexes and 
 
 ## Notes
 
-- The FastAPI service currently uses in-memory course data for the REST API lab; PostgreSQL schema work is provided separately for Lab 6.
+- The FastAPI service currently uses in-memory course and enrollment data for the REST API labs; the PostgreSQL schema is provided separately for Lab 6.
+- `EnrollForm` accepts a numeric API course ID. The existing catalog page uses slug-based local course IDs, so connect the form to a course only after mapping that course to its numeric API ID.
 - The API helper is available for components that should call the backend. The existing catalog page still uses its current local course data source unless a component is explicitly switched to `lib/api.ts`.
 - Run `npm run lint` and test both services locally before submitting.
