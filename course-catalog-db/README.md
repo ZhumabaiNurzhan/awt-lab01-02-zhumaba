@@ -138,6 +138,52 @@ A transaction groups the student insert and enrollment insert into one operation
 
 In the successful two-window variant, Window A inserts the student and enrollment but does not commit. Window B sees zero rows for that student. After Window A runs `COMMIT`, Window B sees the student and enrollment together (the default `read committed` isolation level).
 
+## Bonus experiments
+
+The assignment lists three optional bonus tasks. All three are included below and can be repeated safely. The normalization scripts use the disposable `norm_demo` database. The lost-update script uses transactions that roll back, and the SQL-injection example only reads data.
+
+### 1. Normalization anomalies
+
+`experiments/norm_demo.sql` creates a flat `registrations` table with the six sample enrollments. Run the flat-table setup and the three anomaly demonstrations:
+
+```powershell
+psql -h localhost -U catalog_app -d norm_demo -v ON_ERROR_STOP=1 -f experiments/norm_demo.sql
+psql -h localhost -U catalog_app -d norm_demo -v ON_ERROR_STOP=1 -f experiments/norm_anomalies.sql
+```
+
+The update anomaly is that the same course title appears in several rows, so changing only one creates contradictory titles. The delete anomaly is that deleting Daniyar's only `backend-fastapi` enrollment also removes the only copy of that course's details. The insert anomaly is that adding `web-security` requires a row with no student because the flat table has nowhere else to store a course. Each demonstration rolls back.
+
+To move the six rows into the normalized schema in the same throwaway database, run:
+
+```powershell
+psql -h localhost -U catalog_app -d norm_demo -v ON_ERROR_STOP=1 -f schema.sql
+psql -h localhost -U catalog_app -d norm_demo -v ON_ERROR_STOP=1 -f experiments/norm_migrate.sql
+```
+
+The normalized tables contain 3 students, 3 courses represented in the registrations, and 6 enrollments. Unlike the flat table, `courses` can also hold courses with no enrollments; the main `course_catalog` schema contains all 6 courses. Splitting student, course, and enrollment facts removes the three anomalies because each fact is stored once and the junction table only stores relationships.
+
+### 2. Lost update and row locking
+
+Run `experiments/lost_update.sql` against the clean main database:
+
+```powershell
+psql -h localhost -U catalog_app -d course_catalog -v ON_ERROR_STOP=1 -f experiments/lost_update.sql
+```
+
+The first transaction saves the same starting value twice before writing. Both simulated clients write `starting value + 1`, so the result increases only once: one update is lost. The second transaction uses `likes = likes + 1` twice inside PostgreSQL, so the returned values increase twice. Both transactions roll back, preserving the original counter.
+
+For the row-lock demonstration, open two psql windows on `course_catalog`. In Window A run `BEGIN;` and then `UPDATE courses SET likes = likes + 1 WHERE id = 'api-design' RETURNING likes;` without committing. In Window B run the same `UPDATE`; it waits for the row lock. Commit Window A, and Window B completes using the new value. Its result is 13 if the original value was 11. Finish by restoring the sample value with `UPDATE courses SET likes = 11 WHERE id = 'api-design';`.
+
+### 3. SQL injection and parameters
+
+Run the read-only example:
+
+```powershell
+psql -h localhost -U catalog_app -d course_catalog -v ON_ERROR_STOP=1 -f experiments/sql_injection.sql
+```
+
+The interpolated input `x' OR '1'='1` turns the unsafe condition true and returns every course. `PREPARE` and `EXECUTE` pass that same text as one parameter value, so it matches no course; a normal parameter such as `api-design` still returns one course. Parameterized queries are safe here because the database treats supplied input as data, not as part of the SQL syntax.
+
 ## Self-review
 
 | Checklist | Result |
