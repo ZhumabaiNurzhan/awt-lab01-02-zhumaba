@@ -67,6 +67,8 @@ Run these against a disposable database or restore the altered value immediately
 
 The destructive schema experiments and concurrent-session demonstrations are provided as reproducible defense procedures. Run them only on a disposable database or restore from `seed.sql` before continuing.
 
+For safe demonstrations of CHECK enforcement and rename data preservation, run `python try_migration_experiments.py`. It uses temporary PostgreSQL tables inside one transaction and rolls everything back.
+
 ## Migration self-check
 
 Expected final state: `alembic heads` prints only `0002`; `alembic current` prints `0002`; `alembic check` reports no new upgrade operations. The clean-start path from an empty database is `alembic upgrade head`, then `psql ... -f seed.sql`. The main Lab 6 database instead uses the baseline stamping sequence above.
