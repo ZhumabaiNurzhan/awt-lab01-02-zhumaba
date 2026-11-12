@@ -30,3 +30,8 @@ curl "http://127.0.0.1:8000/courses/2"
 ```
 
 The response uses the `isElective` JSON field to align with the frontend contract. Data is currently held in memory for this lab.
+
+
+## Lab 7: SQLAlchemy and Alembic
+
+The separate Lab 7 implementation is in [lab7/README.md](lab7/README.md). It uses SQLAlchemy models and Alembic migrations while preserving the Lab 4 API above. To run Lab 7, enter `backend/lab7` and follow its README.
