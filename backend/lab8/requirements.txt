@@ -1,0 +1,6 @@
+fastapi[standard]
+sqlalchemy>=2.0
+psycopg[binary]
+alembic
+pydantic-settings
+strawberry-graphql[fastapi]>=0.338.0
