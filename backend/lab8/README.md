@@ -6,8 +6,9 @@ This lab adds a GraphQL API beside the existing FastAPI REST API for the Course 
 
 Requirements: Python 3.11+, PostgreSQL, and the Lab 7 database configuration.
 
+Open `backend/lab8` from the GitHub checkout (or open the local `course-catalog-api` folder) in PowerShell, then run:
+
 ```powershell
-cd course-catalog-api
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
