@@ -27,7 +27,7 @@ psql -h localhost -U catalog_app -d course_catalog -v ON_ERROR_STOP=1 -f seed.sq
 python seed_users.py
 ```
 
-`seed.sql` resets the training dataset, including enrollments; don't run it against data you want to keep. Start the API with `fastapi dev main.py`. Open `http://localhost:8000/docs`, `http://localhost:8000/graphql`, and `http://localhost:8000/health`. Demo credentials are listed in `seed_users.py`; use them only in the local lab. In the Next.js folder, start the frontend with `npm run dev` and sign in at `http://localhost:3000/login`. Configure the API base URL in the local frontend environment as needed. Checks include `python check_users.py`, `python try_auth.py`, `python try_tokens.py`, `python try_access.py`, `python try_graphql_access.py`, `python scan_routes.py`, and `python scan_graphql.py`.
+`seed.sql` resets the training dataset, including enrollments; don't run it against data you want to keep. Start the API with `fastapi dev main.py`. Open `http://localhost:8000/docs`, `http://localhost:8000/graphql`, and `http://localhost:8000/health`. Demo credentials are listed in `seed_users.py`; use them only in the local lab. At the Next.js project root, set `API_URL=http://localhost:8000` in `.env.local`, then start the frontend with `npm run dev` and sign in at `http://localhost:3000/login`. Checks include `python check_users.py`, `python try_auth.py`, `python try_tokens.py`, `python try_access.py`, `python try_graphql_access.py`, `python scan_routes.py`, and `python scan_graphql.py`.
 
 ## 2. API changes
 
@@ -52,7 +52,7 @@ python seed_users.py
 
 *Assuming course/student exist and enrollment is not already present. Business conflicts remain handled by the shared service layer.
 
-### Unauthenticated routes and GraphQL surfaces (16 scan rows)
+### Unauthenticated routes and GraphQL surfaces (16 open spots)
 
 | Surface | Decision | Reason / follow-up |
 | --- | --- | --- |
@@ -104,3 +104,4 @@ The existing Lab 8 database contained seven enrollments, so checks preserved exi
 1. **JWT with short lifetime:** REST and GraphQL share bearer authentication; 15-minute expiry limits exposure. A deployed system could add refresh-token rotation or revocation.
 2. **Authorization stays server-side:** proxy cookie checks improve navigation only; API dependencies and DAL verify the signed token and database user.
 3. **Protect required surfaces and document remaining spots:** REST enrollment uses the shared service and ownership check. GraphQL closes the rubric's specified surfaces and clearly lists the other Lab 8 access spots.
+
