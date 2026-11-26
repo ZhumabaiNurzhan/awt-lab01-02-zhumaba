@@ -1,0 +1,34 @@
+"""Exercise form login, the /me route, and uniform authentication failures."""
+
+import httpx
+
+BASE = "http://localhost:8000"
+
+
+def login(email: str, password: str) -> httpx.Response:
+    return httpx.post(f"{BASE}/auth/login", data={"username": email, "password": password})
+
+
+def me(token: str | None) -> httpx.Response:
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    return httpx.get(f"{BASE}/me", headers=headers)
+
+
+good = login("aigerim@example.com", "aigerim-demo-pass")
+token = good.json().get("access_token")
+wrong = login("aigerim@example.com", "wrong-password-123")
+unknown = login("nobody@example.com", "wrong-password-123")
+cases = [
+    ("login: right password", good, 200, "bearer"),
+    ("login: wrong password", wrong, 401, "Incorrect email or password"),
+    ("login: unknown e-mail", unknown, 401, "Incorrect email or password"),
+    ("/me without a token", me(None), 401, "Not authenticated"),
+    ("/me with a token", me(token), 200, "aigerim@example.com"),
+    ("/me with a garbage token", me("abc.def.ghi"), 401, "Invalid or expired token"),
+]
+failed = 0
+for title, response, status, expected in cases:
+    ok = response.status_code == status and expected in response.text
+    failed += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} {title:<25} {response.status_code}  www-authenticate: {response.headers.get('www-authenticate', '-')}")
+print(f"{len(cases) - failed} of {len(cases)} as expected")
