@@ -15,8 +15,14 @@ def first_error(data) -> str:
     return data["errors"][0]["message"].split(". Did you")[0]
 
 
+def sorted_limited_courses(data) -> str:
+    courses = data["data"]["courses"]
+    expected_order = sorted(courses, key=lambda course: (-course["likes"], course["id"]))
+    return str(len(courses) == 2 and courses == expected_order)
+
+
 CASES = [
-    ("courses(limit: 2)", "{ courses(limit: 2) { id } }", lambda d: ",".join(c["id"] for c in d["data"]["courses"]), "ai-integration,modern-frontend"),
+    ("courses(limit: 2)", "{ courses(limit: 2) { id likes } }", sorted_limited_courses, "True"),
     ('course(id: "api-design")', '{ course(id: "api-design") { title } }', lambda d: d["data"]["course"]["title"], "API Design: REST vs GraphQL"),
     ('course(id: "nope")', '{ course(id: "nope") { title } }', lambda d: str(d["data"]["course"]), "None"),
     ("student(id: 2) -> courses", "{ student(id: 2) { enrollments { course { id } } } }", lambda d: str(len(d["data"]["student"]["enrollments"])), "3"),
