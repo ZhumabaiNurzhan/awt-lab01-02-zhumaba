@@ -33,7 +33,7 @@ python seed_users.py
 
 - `models.py` adds `users`: unique email, Argon2id password hash, role constrained to `student|admin`, and nullable unique `student_id` referencing students with `ON DELETE SET NULL`.
 - Alembic revision `0003_create_users` creates the table; `alembic upgrade head` applies it without replacing existing course data.
-- `security.py` hashes/verifies passwords and signs/verifies 15-minute HS256 JWTs. Required claims are `sub`, `iss`, `iat`, and `exp`; algorithm and issuer are checked. `SECRET_KEY` must be at least 32 characters.
+- `security.py` hashes/verifies passwords and signs 15-minute HS256 JWTs containing `sub`, `iss`, `iat`, and `exp`. Validation enforces the signature, algorithm, issuer, expiry, and required `sub`/`iss`/`exp` claims. `SECRET_KEY` must be at least 32 characters.
 - `POST /auth/login` accepts OAuth2 form fields `username` (email) and `password`; success returns a bearer token. Unknown email and wrong password use the same generic error. `GET /me` returns the authenticated user's safe profile.
 - REST authorization: `GET /enrollments` is admin-only. A student may enroll themself; only an admin may enroll another student. Authentication failures use 401 with `WWW-Authenticate: Bearer`; authorization denials use 403.
 - GraphQL context reads an optional bearer token. `me` requires authentication, `students` requires admin, and `Student.email` is nullable and only available to the student themself or an admin. Other Lab 8 operations remain open as the rubric specifies.
