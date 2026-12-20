@@ -2,20 +2,22 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { ArrowRight, BookOpenCheck, LockKeyhole, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { login } from "./actions";
 
 export default function LoginForm({ nextPath, expired }: { nextPath: string; expired: boolean }) {
   const [state, action, pending] = useActionState(login, undefined);
-  return <main className="mx-auto max-w-sm p-6">
-    <h1 className="text-2xl font-bold">Log in</h1>
-    {expired && <p role="status" className="mt-3">Session expired. Please sign in again.</p>}
-    <form action={action} className="mt-4 flex flex-col gap-3">
-      <input type="hidden" name="next" value={nextPath} />
-      <label>E-mail<input name="email" type="email" autoComplete="username" required defaultValue={state?.email} placeholder="E-mail" className="mt-1 w-full rounded border p-2" /></label>
-      <label>Password<input name="password" type="password" autoComplete="current-password" required placeholder="Password" className="mt-1 w-full rounded border p-2" /></label>
-      {state?.error ? <p role="alert" className="text-red-600">{state.error}</p> : null}
-      <button disabled={pending} className="rounded bg-blue-600 p-2 text-white">{pending ? "Logging in…" : "Log in"}</button>
-    </form>
-    <p className="mt-4">New here? <Link className="underline" href="/register">Create an account</Link></p>
-  </main>;
+  return <div className="mx-auto grid max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/[.06] md:grid-cols-[.9fr_1.1fr] dark:border-slate-800 dark:bg-slate-900">
+    <section className="relative hidden overflow-hidden bg-slate-950 p-9 text-white md:flex md:flex-col md:justify-between"><div className="absolute -right-20 -top-20 size-64 rounded-full bg-indigo-500/20 blur-3xl" /><div className="relative"><span className="grid size-12 place-items-center rounded-2xl bg-indigo-500/20 text-indigo-200"><BookOpenCheck className="size-6" /></span><p className="mt-7 text-xs font-extrabold uppercase tracking-[.18em] text-indigo-200">Рады видеть снова</p><h1 className="mt-3 text-3xl font-black leading-tight">Продолжай путь к новым навыкам.</h1><p className="mt-4 text-sm leading-6 text-slate-300">Войди, чтобы вернуться к курсам, урокам и своему прогрессу.</p></div><div className="relative space-y-3 rounded-2xl border border-white/10 bg-white/[.05] p-4"><p className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="size-4 text-emerald-300" /> Аккаунт защищён</p><p className="text-xs leading-5 text-slate-400">Сессия хранится в защищённой cookie. Пароль не сохраняется в браузере.</p></div></section>
+    <section className="p-6 sm:p-9 lg:p-11"><div className="mx-auto max-w-md"><span className="inline-flex items-center gap-2 text-sm font-bold text-indigo-700 dark:text-indigo-300"><Sparkles className="size-4" /> Course Catalog</span><h2 className="mt-5 text-3xl font-black tracking-tight">Войти в аккаунт</h2><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Введи почту и пароль, чтобы продолжить обучение.</p>
+      {expired ? <p role="status" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">Срок сессии закончился. Войди ещё раз.</p> : null}
+      <form action={action} className="mt-7 space-y-4"><input type="hidden" name="next" value={nextPath} />
+        <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Электронная почта<div className="relative mt-2"><Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input name="email" type="email" autoComplete="username" required defaultValue={state?.email} placeholder="you@example.com" className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-950" /></div></label>
+        <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Пароль<div className="relative mt-2"><LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input name="password" type="password" autoComplete="current-password" required placeholder="Введи свой пароль" className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-950" /></div></label>
+        {state?.error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-200">{state.error}</p> : null}
+        <button disabled={pending} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-extrabold text-white shadow-md shadow-indigo-600/15 transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60">{pending ? "Входим…" : "Войти"}{!pending ? <ArrowRight className="size-4" /> : null}</button>
+      </form>
+      <p className="mt-6 text-center text-sm text-slate-500">Впервые здесь? <Link className="font-bold text-indigo-700 underline-offset-4 hover:underline dark:text-indigo-300" href="/register">Создать аккаунт</Link></p>
+    </div></section>
+  </div>;
 }

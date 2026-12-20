@@ -1,73 +1,42 @@
 import type { Metadata } from "next";
-
-export const dynamic = "force-dynamic";
 import Link from "next/link";
-import ThemeToggle from "@/components/ThemeToggle";
+import SiteNavigation from "@/components/SiteNavigation";
+import { getCurrentUser } from "@/lib/current-user.server";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
-  title: "Course Catalog",
-  description: "Advanced Web Technologies Lab 2",
+  title: { default: "Course Catalog — учись в своём темпе", template: "%s · Course Catalog" },
+  description: "Практические курсы по веб-разработке с уроками, прогрессом и AI-помощником.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const user = await getCurrentUser();
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-slate-50/60 text-slate-900 antialiased flex flex-col dark:bg-slate-950 dark:text-slate-100">
-        <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/80 backdrop-blur-md shadow-xs dark:border-slate-800 dark:bg-slate-900/80">
-          <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200 group-hover:scale-105 transition-transform dark:bg-indigo-500 dark:shadow-indigo-950/50">
-                C
-              </div>
-              <span className="font-bold text-lg tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors dark:text-slate-100 dark:group-hover:text-indigo-400">
-                Course Catalog
+    <html lang="ru" suppressHydrationWarning>
+      <body className="flex min-h-screen flex-col bg-[#f7f8fc] text-slate-950 antialiased dark:bg-slate-950 dark:text-slate-100">
+        <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
+          <div className="relative mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <Link href="/" className="group flex shrink-0 items-center gap-3" aria-label="Course Catalog — главная">
+              <span className="grid size-10 place-items-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition-transform group-hover:-rotate-3 group-hover:scale-105 dark:bg-indigo-500">
+                <span className="text-lg font-black tracking-tighter">CC</span>
+              </span>
+              <span className="hidden sm:block">
+                <span className="block text-[15px] font-extrabold tracking-tight">Course Catalog</span>
+                <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Learn · Build · Grow</span>
               </span>
             </Link>
-
-            <nav className="flex items-center gap-1 sm:gap-2">
-              <Link
-                href="/"
-                className="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-indigo-600 hover:bg-slate-100/80 active:scale-95 transition-all dark:text-slate-300 dark:hover:text-indigo-400 dark:hover:bg-slate-800/80"
-              >
-                Home
-              </Link>
-              <Link
-                href="/courses"
-                className="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-indigo-600 hover:bg-slate-100/80 active:scale-95 transition-all dark:text-slate-300 dark:hover:text-indigo-400 dark:hover:bg-slate-800/80"
-              >
-                Courses
-              </Link>
-              <Link
-                href="/filter"
-                className="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-indigo-600 hover:bg-slate-100/80 active:scale-95 transition-all dark:text-slate-300 dark:hover:text-indigo-400 dark:hover:bg-slate-800/80"
-              >
-                Filter
-              </Link>
-              <Link
-                href="/assistant"
-                className="px-3.5 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                Assistant
-              </Link>
-              <Link
-                href="/about"
-                className="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-indigo-600 hover:bg-slate-100/80 active:scale-95 transition-all dark:text-slate-300 dark:hover:text-indigo-400 dark:hover:bg-slate-800/80"
-              >
-                About
-              </Link>
-              <ThemeToggle />
-            </nav>
+            <SiteNavigation user={user ? { email: user.email, role: user.role } : null} />
           </div>
         </header>
-
-        <main className="flex-1 container mx-auto max-w-6xl p-6 animate-fade-in">
-          {children}
-        </main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">{children}</main>
+        <footer className="border-t border-slate-200/80 bg-white/70 dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <p><span className="font-bold text-slate-800 dark:text-slate-200">Course Catalog</span> · пространство для практического обучения</p>
+            <div className="flex items-center gap-4"><Link href="/courses" className="hover:text-indigo-600">Каталог</Link><Link href="/assistant" className="hover:text-indigo-600">AI-помощник</Link><Link href="/about" className="hover:text-indigo-600">О проекте</Link></div>
+          </div>
+        </footer>
       </body>
     </html>
   );

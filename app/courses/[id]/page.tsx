@@ -1,9 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock3, GraduationCap, LockKeyhole, PlayCircle, UsersRound } from "lucide-react";
 import { getCourse, getLessons } from "@/lib/courses";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { LikeButton } from "@/components/LikeButton";
 import { EnrollForm } from "@/components/EnrollAction";
 import ProgressBar from "@/components/ProgressBar";
@@ -13,71 +12,28 @@ import { getCourseAccess } from "@/lib/course-access.server";
 import CourseLiveCounts from "@/components/CourseLiveCounts";
 
 type SimilarCourse = { courseId: string; title: string; score: number };
+const levelNames: Record<string, string> = { beginner: "Начальный уровень", intermediate: "Средний уровень", advanced: "Продвинутый уровень" };
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const course = await getCourse(id);
-  return course ? { title: course.title, description: course.description,
-    openGraph: { title: course.title, description: course.description, type: "website" } } : { title: "Course not found" };
+  return course ? { title: course.title, description: course.description, openGraph: { title: course.title, description: course.description, type: "website" } } : { title: "Курс не найден" };
 }
 
-
-export default async function CourseDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function CourseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const course = await getCourse(id);
-
-  if (!course) {
-    notFound();
-  }
-  const [lessons, progress, similar] = await Promise.all([
-    getLessons(id), getProgress(id), getJson<SimilarCourse[]>(`/courses/${encodeURIComponent(id)}/similar`),
-  ]);
+  if (!course) notFound();
+  const [lessons, progress, similar] = await Promise.all([getLessons(id), getProgress(id), getJson<SimilarCourse[]>(`/courses/${encodeURIComponent(id)}/similar`)]);
   const access = await getCourseAccess(id);
 
-  return (
-    <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-      <Link
-        href="/courses"
-        className="inline-flex items-center text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors mb-4 dark:text-slate-400 dark:hover:text-slate-200"
-      >
-        ← Back to Courses
-      </Link>
-
-      <Card className="border border-slate-200 shadow-sm hover:shadow-lg hover:border-indigo-300 transition-all duration-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-indigo-500">
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-3">
-            <CardTitle className="text-3xl font-bold text-slate-900 dark:text-slate-50">
-              {course.title}
-            </CardTitle>
-            {course.isElective && <Badge variant="secondary">Elective</Badge>}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <p className="text-lg text-slate-600 leading-relaxed dark:text-slate-300">
-            {course.description}
-          </p>
-          <p>{course.level} · <CourseLiveCounts courseId={course.id} likes={course.likes} enrolledCount={course.enrolledCount} /> · {course.lessonsCount} lessons</p>
-          {progress && <ProgressBar progress={progress} />}
-          <section className="space-y-2">
-            <h2 className="text-xl font-semibold">Lessons</h2>
-            {lessons.length ? <ol className="list-decimal pl-6">{lessons.map(lesson => <li key={lesson.id}><Link className="underline" href={`/courses/${id}/lessons/${lesson.id}`}>{lesson.title}</Link> · {Math.ceil(lesson.durationSeconds / 60)} min {lesson.isPreview && "· Preview"} {progress?.completedLessonIds.includes(lesson.id) && "· Completed"}</li>)}</ol> : <p>No lessons available yet.</p>}
-          </section>
-          <section className="space-y-2">
-            <h2 className="text-xl font-semibold">Similar courses</h2>
-            {similar.length ? <ul className="list-disc pl-6">{similar.map(item => <li key={item.courseId}><Link className="underline" href={`/courses/${item.courseId}`}>{item.title}</Link></li>)}</ul> : <p>No similar courses yet.</p>}
-          </section>
-
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
-            <Badge variant="credits">{course.credits} credits</Badge>
-            <LikeButton courseId={course.id} signedIn={access.signedIn} />
-          </div>
-          <EnrollForm courseId={course.id} signedIn={access.signedIn} canEnroll={access.canEnroll} enrollmentId={access.enrollmentId} />
-        </CardContent>
-      </Card>
-    </div>
-  );
+  return <div className="mx-auto max-w-5xl space-y-5">
+    <Link href="/courses" className="inline-flex items-center gap-2 rounded-lg py-1 text-sm font-bold text-slate-500 transition hover:text-indigo-700 dark:text-slate-400 dark:hover:text-indigo-300"><ArrowLeft className="size-4" /> Вернуться в каталог</Link>
+    <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-6 sm:p-9 dark:border-indigo-400/15 dark:from-indigo-400/[.08] dark:via-slate-900 dark:to-sky-400/[.04]"><div className="absolute -right-20 -top-20 size-64 rounded-full bg-indigo-300/15 blur-3xl" /><div className="relative"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-white/80 px-3 py-1.5 text-xs font-extrabold text-indigo-700 dark:bg-slate-950/50 dark:text-indigo-300">{levelNames[course.level] ?? "Практический курс"}</span>{course.isElective ? <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300">Курс по выбору</span> : null}</div><h1 className="mt-4 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">{course.title}</h1><p className="mt-3 max-w-3xl text-base leading-7 text-slate-600 dark:text-slate-300">{course.description}</p><div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-slate-500 dark:text-slate-400"><span className="inline-flex items-center gap-2"><BookOpen className="size-4 text-indigo-600" />{lessons.length} уроков</span><span className="inline-flex items-center gap-2"><Clock3 className="size-4 text-indigo-600" />{Math.ceil(course.durationSeconds / 60)} минут</span><span className="inline-flex items-center gap-2"><GraduationCap className="size-4 text-indigo-600" />{course.credits} кредитов</span><span className="inline-flex items-center gap-2"><UsersRound className="size-4 text-indigo-600" /><CourseLiveCounts courseId={course.id} likes={course.likes} enrolledCount={course.enrolledCount} /></span></div><div className="mt-6 flex flex-wrap items-center gap-3"><EnrollForm courseId={course.id} signedIn={access.signedIn} canEnroll={access.canEnroll} enrollmentId={access.enrollmentId} /><LikeButton courseId={course.id} signedIn={access.signedIn} /></div></div></section>
+    {progress ? <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><ProgressBar progress={progress} /></section> : null}
+    <section className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(250px,.7fr)]">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"><div className="flex items-end justify-between gap-4"><div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-indigo-600 dark:text-indigo-400">Программа курса</p><h2 className="mt-1 text-xl font-black">Уроки и материалы</h2></div><span className="text-xs font-semibold text-slate-400">{lessons.length} уроков</span></div>{lessons.length ? <ol className="mt-5 space-y-2">{lessons.map(lesson => { const done = progress?.completedLessonIds.includes(lesson.id) ?? false; const locked = !lesson.isPreview && !access.enrollmentId && !access.canEnroll; return <li key={lesson.id}><Link href={`/courses/${id}/lessons/${lesson.id}`} className="group flex items-center gap-3 rounded-2xl border border-slate-100 p-3 transition hover:border-indigo-200 hover:bg-indigo-50/40 dark:border-slate-800 dark:hover:border-indigo-400/30 dark:hover:bg-indigo-400/[.04]"><span className={`grid size-10 shrink-0 place-items-center rounded-xl ${done ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>{done ? <CheckCircle2 className="size-5" /> : locked ? <LockKeyhole className="size-4" /> : <PlayCircle className="size-5" />}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold">{String(lesson.position).padStart(2, "0")} · {lesson.title}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400"><span>{Math.ceil(lesson.durationSeconds / 60)} мин</span>{lesson.isPreview ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">Открытый урок</span> : locked ? <span>После записи на курс</span> : done ? <span>Пройдено</span> : null}</span></span><ArrowRight className="size-4 shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-indigo-600" /></Link></li>; })}</ol> : <div className="mt-5 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500 dark:bg-slate-800">Уроки для этого курса скоро появятся.</div>}</div>
+      <aside className="space-y-4"><div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><h2 className="font-extrabold">Как проходит обучение</h2><ol className="mt-4 space-y-4">{[{ n: "1", t: "Запишись на курс", d: "Открой доступ ко всем урокам." }, { n: "2", t: "Смотри и выполняй", d: "Уроки можно проходить по порядку." }, { n: "3", t: "Отмечай прогресс", d: "Возвращайся к следующему уроку." }].map(step => <li key={step.n} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-indigo-50 text-xs font-black text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300">{step.n}</span><div><h3 className="text-sm font-bold">{step.t}</h3><p className="mt-0.5 text-xs leading-5 text-slate-500">{step.d}</p></div></li>)}</ol></div>{similar.length ? <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><h2 className="font-extrabold">Похожие курсы</h2><div className="mt-3 space-y-2">{similar.map(item => <Link key={item.courseId} href={`/courses/${item.courseId}`} className="group flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-3 text-sm font-bold transition hover:bg-indigo-50 hover:text-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-400/10 dark:hover:text-indigo-300">{item.title}<ArrowRight className="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-1" /></Link>)}</div></div> : null}</aside>
+    </section>
+  </div>;
 }

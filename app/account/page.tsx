@@ -1,21 +1,12 @@
-import { verifySession } from "@/lib/dal";
-
-import { logout } from "./actions";
 import Link from "next/link";
+import { ArrowRight, BookOpen, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { verifySession } from "@/lib/dal";
+import { logout } from "./actions";
 
 export default async function AccountPage() {
   const user = await verifySession();
-
-  return (
-    <main className="mx-auto max-w-2xl p-6">
-      <h1 className="text-2xl font-bold">Account</h1>
-      <p className="mt-2">{user.email}</p>
-      <p>Role: {user.role}</p>
-      {user.studentId !== null ? <p>Student ID: {user.studentId}</p> : null}
-      {user.role === "admin" ? <p className="mt-3"><Link className="underline" href="/admin/courses">Manage courses and lessons</Link></p> : null}
-      <form action={logout} className="mt-4">
-        <button className="rounded bg-slate-800 px-4 py-2 text-white">Log out</button>
-      </form>
-    </main>
-  );
+  return <section className="mx-auto max-w-3xl space-y-5">
+    <header><span className="text-xs font-extrabold uppercase tracking-[.16em] text-indigo-600 dark:text-indigo-400">Профиль</span><h1 className="mt-2 text-3xl font-black tracking-tight">Личный кабинет</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Управляй профилем и быстро переходи к обучению.</p></header>
+    <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"><div className="flex items-center gap-4 border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 to-white p-6 dark:border-slate-800 dark:from-indigo-400/[.06] dark:to-slate-900 sm:p-8"><span className="grid size-14 place-items-center rounded-2xl bg-indigo-600 text-xl font-black text-white shadow-lg shadow-indigo-600/20">{user.email.slice(0, 1).toUpperCase()}</span><div className="min-w-0"><h2 className="truncate text-lg font-extrabold">{user.email}</h2><p className="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400"><ShieldCheck className="size-4 text-emerald-600" />{user.role === "admin" ? "Администратор" : "Студент"}</p></div></div><div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6"><Link href="/my-courses" className="group flex items-center gap-3 rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:border-indigo-400/30 dark:hover:bg-indigo-400/[.05]"><span className="grid size-10 place-items-center rounded-xl bg-slate-100 text-slate-600 group-hover:bg-indigo-100 group-hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-indigo-400/10 dark:group-hover:text-indigo-300"><BookOpen className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-sm font-extrabold">Моё обучение</span><span className="mt-0.5 block text-xs text-slate-500">Курсы и прогресс</span></span><ArrowRight className="size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-indigo-600" /></Link>{user.role === "admin" ? <Link href="/admin/courses" className="group flex items-center gap-3 rounded-2xl border border-slate-200 p-4 transition hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-slate-700 dark:hover:border-indigo-400/30 dark:hover:bg-indigo-400/[.05]"><span className="grid size-10 place-items-center rounded-xl bg-slate-100 text-slate-600 group-hover:bg-indigo-100 group-hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-indigo-400/10 dark:group-hover:text-indigo-300"><UserRound className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-sm font-extrabold">Админ-панель</span><span className="mt-0.5 block text-xs text-slate-500">Курсы, уроки и видео</span></span><ArrowRight className="size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-indigo-600" /></Link> : null}</div><div className="border-t border-slate-100 p-4 dark:border-slate-800 sm:px-6"><form action={logout}><button className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 dark:text-slate-400 dark:hover:bg-rose-400/10 dark:hover:text-rose-300"><LogOut className="size-4" /> Выйти из аккаунта</button></form></div></div>
+  </section>;
 }

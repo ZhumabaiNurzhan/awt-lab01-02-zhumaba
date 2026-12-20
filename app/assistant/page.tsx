@@ -1,9 +1,15 @@
+import Link from "next/link";
+import { ArrowRight, Bot, LockKeyhole, Sparkles } from "lucide-react";
 import AssistantForm from "@/components/AssistantForm";
+import { getCurrentUser } from "@/lib/current-user.server";
 
-export default function AssistantPage() {
-  return <section className="mx-auto max-w-3xl space-y-4">
-    <h1 className="text-3xl font-bold">Catalog assistant</h1>
-    <p>Explore courses by topic or ask a question about the catalog.</p>
-    <AssistantForm />
-  </section>;
+export default async function AssistantPage() {
+  const user = await getCurrentUser();
+  return <div className="mx-auto max-w-6xl space-y-7">
+    <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-sky-50 px-6 py-8 dark:border-indigo-400/15 dark:from-indigo-400/[.08] dark:via-slate-900 dark:to-sky-400/[.05] sm:px-9 sm:py-10">
+      <div className="absolute -right-10 -top-20 size-56 rounded-full bg-indigo-300/20 blur-3xl dark:bg-indigo-400/10" />
+      <div className="relative max-w-3xl"><span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-3 py-1.5 text-xs font-extrabold uppercase tracking-[.14em] text-indigo-700 dark:border-indigo-400/20 dark:bg-slate-900 dark:text-indigo-300"><Sparkles className="size-3.5" /> Твой навигатор по обучению</span><h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">AI-помощник по курсам</h1><p className="mt-3 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">Не знаешь, какой курс выбрать? Найди материал по теме, получи персональные рекомендации или задай вопрос о каталоге.</p><div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500 dark:text-slate-400"><span className="inline-flex items-center gap-2"><Bot className="size-4 text-indigo-600" /> Понимает запрос обычным языком</span><span className="inline-flex items-center gap-2"><LockKeyhole className="size-4 text-indigo-600" /> Доступ для участников</span></div></div>
+    </section>
+    {user ? <AssistantForm /> : <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8"><div className="mx-auto max-w-xl text-center"><span className="mx-auto grid size-14 place-items-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300"><LockKeyhole className="size-6" /></span><h2 className="mt-4 text-xl font-extrabold">Войди, чтобы начать</h2><p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">AI-помощник доступен после входа в аккаунт. Если ты здесь впервые, создай аккаунт — это займёт минуту.</p><div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row"><Link href={`/login?next=${encodeURIComponent("/assistant")}`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700">Войти <ArrowRight className="size-4" /></Link><Link href="/register" className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-indigo-400/40">Создать аккаунт</Link></div></div></section>}
+  </div>;
 }

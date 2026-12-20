@@ -1,54 +1,17 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { ArrowRight, BookOpen, Code2, Database, LockKeyhole, Sparkles, Video } from "lucide-react";
+
+const features = [
+  { icon: BookOpen, title: "Обучение по шагам", body: "Курсы состоят из упорядоченных уроков, а прогресс сохраняется в личном кабинете." },
+  { icon: LockKeyhole, title: "Доступ по аккаунту", body: "Запись на курс, личные данные и учебный прогресс защищены авторизацией." },
+  { icon: Video, title: "Видеоуроки", body: "Уроки можно смотреть в плеере и продолжать воспроизведение с нужного места." },
+  { icon: Sparkles, title: "AI-помощник", body: "Поиск по смыслу, рекомендации по интересам и ответы со ссылками на курсы." },
+];
 
 export default function AboutPage() {
-  return (
-    <div className="max-w-3xl mx-auto py-12 animate-fade-in">
-      <h1 className="text-4xl font-extrabold text-slate-900 mb-6 dark:text-slate-50">
-        About the Project
-      </h1>
-
-      <Card className="border-slate-100 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <CardHeader>
-          <CardTitle className="text-xl text-slate-800 dark:text-slate-100">
-            Advanced Web Technologies
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6 text-lg text-slate-600 leading-relaxed dark:text-slate-300">
-          <p>
-            This catalog is built as a semester project for the{" "}
-            <strong className="text-indigo-600 font-semibold dark:text-indigo-400">
-              Advanced Web Technologies
-            </strong>{" "}
-            course.
-          </p>
-          <p>
-            Currently, it uses Next.js 16 with the App Router, Server/Client components, Tailwind CSS, and shadcn/ui.
-            Later in the course, it will be connected to a real Python FastAPI backend for persistent data storage.
-          </p>
-
-          <div className="pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 dark:border-slate-800">
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">Next.js 16</Badge>
-              <Badge variant="secondary">Tailwind CSS</Badge>
-              <Badge variant="secondary">shadcn/ui</Badge>
-              <Badge variant="credits">TypeScript</Badge>
-            </div>
-            <Link
-              href="/courses"
-              className={cn(
-                buttonVariants({ variant: "link" }),
-                "text-indigo-600 dark:text-indigo-400"
-              )}
-            >
-              ← Back to Courses
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  return <div className="mx-auto max-w-5xl space-y-8">
+    <header className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10 dark:border-slate-800 dark:bg-slate-900"><span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em] text-indigo-600 dark:text-indigo-400"><Code2 className="size-4" /> Advanced Web Technologies</span><h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">О проекте</h1><p className="mt-4 max-w-3xl text-base leading-7 text-slate-600 dark:text-slate-300">Course Catalog — учебная платформа, где можно находить курсы, проходить уроки и следить за прогрессом. Приложение построено на Next.js и FastAPI, а данные хранятся в PostgreSQL.</p><div className="mt-6 flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Next.js</span><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">FastAPI</span><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">PostgreSQL</span><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">GraphQL</span></div></header>
+    <section><div className="mb-4"><p className="text-xs font-extrabold uppercase tracking-[.16em] text-indigo-600 dark:text-indigo-400">Возможности</p><h2 className="mt-1 text-2xl font-black tracking-tight">Всё для понятного учебного маршрута</h2></div><div className="grid gap-4 sm:grid-cols-2">{features.map(({ icon: Icon, title, body }) => <article key={title} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><span className="grid size-10 place-items-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300"><Icon className="size-5" /></span><h3 className="mt-4 font-extrabold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{body}</p></article>)}</div></section>
+    <section className="flex flex-col gap-5 rounded-3xl bg-slate-950 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8"><div><p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em] text-indigo-200"><Database className="size-4" /> Готов начать?</p><h2 className="mt-2 text-2xl font-black">Выбери, что изучить дальше.</h2></div><Link href="/courses" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-indigo-50">Открыть каталог <ArrowRight className="size-4" /></Link></section>
+  </div>;
 }
