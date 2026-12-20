@@ -33,6 +33,8 @@ export default function AssistantForm() {
       const response = await fetch(`/api/assistant?${new URLSearchParams({ mode, q: input.trim() })}`, { method: "POST" });
       if (response.status === 401) throw new Error("Сначала войди в аккаунт, чтобы воспользоваться AI-помощником.");
       if (response.status === 429) throw new Error("Лимит запросов временно исчерпан. Попробуй ещё раз через минуту.");
+      if (response.status === 503) throw new Error("AI-сервис сейчас недоступен. Для Gemini проверь GEMINI_API_KEY и AI_MODE=live; для локального режима включи AI_MODE=mock.");
+      if (response.status === 502) throw new Error("AI-провайдер вернул ответ в неподдерживаемом формате. Попробуй ещё раз или проверь выбранную модель.");
       if (!response.ok) throw new Error("Не удалось получить ответ. Попробуй переформулировать запрос.");
       const data = await response.json();
       if (mode === "search") setResults(data as Source[]);

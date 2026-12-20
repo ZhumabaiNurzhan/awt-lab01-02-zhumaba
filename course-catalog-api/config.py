@@ -14,9 +14,12 @@ class Settings(BaseSettings):
     sql_echo: bool = False
     graphql_introspection: bool = True
     ai_mode: Literal["mock", "live"] = "mock"
+    ai_provider: Literal["openai", "gemini"] = "openai"
     openai_api_key: str | None = None
     openai_model: str = "gpt-4.1-mini"
     openai_embedding_model: str = "text-embedding-3-small"
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
     embedding_dimensions: int = 256
     search_min_score: float = 0.15
     admin_email: str | None = None

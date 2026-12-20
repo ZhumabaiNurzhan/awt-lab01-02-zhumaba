@@ -28,7 +28,7 @@ def digest(value: str) -> str:
 
 
 def vector(value: str) -> list[float]:
-    if settings.ai_mode == "live":
+    if settings.ai_mode == "live" and settings.ai_provider == "openai":
         if not settings.openai_api_key:
             raise ServiceError("AI_UNAVAILABLE", "AI service unavailable")
         try:
@@ -46,7 +46,7 @@ def vector(value: str) -> list[float]:
 
 
 def model_name() -> str:
-    base = settings.openai_embedding_model if settings.ai_mode == "live" else "mock-hashed-words"
+    base = settings.openai_embedding_model if settings.ai_mode == "live" and settings.ai_provider == "openai" else "mock-hashed-words"
     return f"{base}:{settings.embedding_dimensions}"
 
 
@@ -134,6 +134,40 @@ def recommend(db: Session, interests: str, excluded: set[str]) -> dict:
 
 
 def live_response(question: str, candidates: list[dict], schema):
+    if settings.ai_provider == "gemini":
+        if not settings.gemini_api_key:
+            raise ServiceError("AI_UNAVAILABLE", "AI service unavailable")
+        try:
+            from google import genai
+            client = genai.Client(api_key=settings.gemini_api_key, http_options={"timeout": 20000})
+            prompt = (Path(__file__).parent / "prompts" / "advisor.md").read_text(encoding="utf-8")
+            started = perf_counter()
+            models = list(dict.fromkeys([settings.gemini_model, "gemini-3.6-flash"]))
+            last_error = None
+            for model in models:
+                try:
+                    response = client.models.generate_content(
+                        model=model,
+                        contents=[prompt, json.dumps({"question": question, "courses": candidates}, ensure_ascii=False)],
+                        config={"response_mime_type": "application/json", "response_schema": schema},
+                    )
+                    if not response.text:
+                        raise ServiceError("AI_BAD_RESPONSE", "AI service returned an invalid response")
+                    result = schema.model_validate_json(response.text)
+                    logger.info("AI response provider=gemini model=%s duration_ms=%d", model,
+                                int((perf_counter() - started) * 1000))
+                    return result
+                except ServiceError:
+                    raise
+                except Exception as exc:
+                    last_error = exc
+                    logger.warning("AI request failed provider=gemini model=%s error_type=%s", model, type(exc).__name__)
+            raise ServiceError("AI_UNAVAILABLE", "AI service unavailable") from last_error
+        except ServiceError:
+            raise
+        except Exception as exc:
+            logger.warning("AI request failed provider=gemini model=%s error_type=%s", settings.gemini_model, type(exc).__name__)
+            raise ServiceError("AI_UNAVAILABLE", "AI service unavailable") from exc
     if not settings.openai_api_key:
         raise ServiceError("AI_UNAVAILABLE", "AI service unavailable")
     try:
@@ -163,12 +197,15 @@ class Answer(BaseModel):
 
 def answer(db: Session, question: str) -> dict:
     sources = search(db, question, 4)
-    if not sources:
+    if not sources and settings.ai_mode == "mock":
         return {"answer": "There are no suitable courses in the catalog", "sources": []}
     if settings.ai_mode == "mock":
         result = Answer(answer="Courses related to your question: " + ", ".join(s["title"] for s in sources))
     else:
-        courses = {course.id: course for course in db.scalars(select(Course).where(Course.id.in_([s["courseId"] for s in sources])))}
+        source_ids = [s["courseId"] for s in sources]
+        if not source_ids:
+            source_ids = list(db.scalars(select(Course.id).order_by(Course.title).limit(12)))
+        courses = {course.id: course for course in db.scalars(select(Course).where(Course.id.in_(source_ids)))}
         public_sources = [{"courseId": item["courseId"], "title": courses[item["courseId"]].title,
             "description": courses[item["courseId"]].description, "credits": courses[item["courseId"]].credits,
             "level": courses[item["courseId"]].level, "score": item["score"]} for item in sources if item["courseId"] in courses]

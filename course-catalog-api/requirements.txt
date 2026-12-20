@@ -7,3 +7,4 @@ strawberry-graphql[fastapi]>=0.338.0
 pyjwt
 pwdlib[argon2]
 openai
+google-genai

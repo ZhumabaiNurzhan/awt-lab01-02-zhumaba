@@ -20,11 +20,11 @@ next-env.d.ts
 
 # Local settings and credentials
 .env*
+!.env.example
 *.pem
 /token.txt
 
 # Local data and nested legacy workspace
-/course-catalog-db/
 /course-catalog-api/.venv/
 /course-catalog-api/videos/
 
