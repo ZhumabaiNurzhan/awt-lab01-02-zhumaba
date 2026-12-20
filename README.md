@@ -1,65 +1,55 @@
-# Course Catalog — Advanced Web Technologies
+# Course Catalog
 
-**Student:** Zhumabay Nurzhan  
-**Group:** IT3-2301  
-**Project:** Course Catalog (Labs 1–6)
+Course Catalog is a learning platform for browsing courses, enrolling, watching lessons and tracking progress. It combines a Next.js 16 frontend, a FastAPI REST and GraphQL API, PostgreSQL, local video streaming and an optional AI course assistant.
 
-A course catalog built with Next.js 16, React, TypeScript, Tailwind CSS, and shadcn/ui. The repository includes the frontend, a FastAPI backend for Labs 4–5, and a PostgreSQL schema for Lab 6.
+## Run with Docker Compose
 
-## Labs included
+From a clean clone, run these commands from the repository folder:
 
-- **Labs 1–2 — Next.js and styling:** App Router pages, dynamic course details, Tailwind CSS, shadcn/ui components, client-side search, and theme toggle.
-- **Lab 3 — UI loading states:** Responsive course-grid skeletons in `app/courses/loading.tsx`.
-- **Lab 4 — REST API:** Pydantic `Course` model, list/detail endpoints, 404 handling, filtering, sorting, and pagination in `backend/main.py`.
-- **Lab 5 — Frontend/backend contract:** Typed API client in `lib/api.ts`, configurable FastAPI CORS, and the `EnrollForm` component backed by `POST /enrollments`.
-- **Lab 6 — PostgreSQL:** Tables, foreign keys, delete/update rules, constraints, indexes, joins, aggregate queries, and a transaction example in `database/schema.sql`.
-
-## Run the frontend
-
-Requirements: Node.js and npm.
-
-```bash
-npm install
-npm run dev
+```powershell
+git clone <repository-url>
+Copy-Item .env.example .env
+docker compose up --build --wait
 ```
 
-Open http://localhost:3000.
+The site is at http://localhost:3000 and the API documentation is at http://localhost:8000/docs in development mode. The Compose startup applies Alembic migrations and idempotently seeds the catalog, lesson clips, local demo accounts and enrollments. The database and videos use named volumes.
 
-## Run the FastAPI backend
+Local demo sign-ins:
 
-Requirements: Python 3.10+.
+| Role | E-mail | Password |
+| --- | --- | --- |
+| Administrator | admin@example.com | admin-demo-password |
+| Student | aigerim@example.com | aigerim-demo-pass |
+| Student | daniyar@example.com | daniyar-demo-pass |
+| Student | asel@example.com | asel-demo-password |
 
-```bash
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-pip install -r backend/requirements.txt
-uvicorn backend.main:app --reload
+These accounts are created only when `ENV=development`. Production startup does not seed demo users; it creates the first administrator from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+Before a public deployment, set a unique PostgreSQL password, a random `SECRET_KEY` with at least 32 characters, `ENV=production`, `FRONTEND_ORIGIN`, `SITE_URL`, and an HTTPS `NEXT_PUBLIC_WS_URL`. Configure persistent storage for PostgreSQL and videos. Do not commit `.env` or put secrets in `NEXT_PUBLIC_*` values. The OpenAI key is optional; mock AI mode works without it.
+
+## Run without Docker
+
+Use a local PostgreSQL database and a private `course-catalog-api/.env` created from `course-catalog-api/.env.example`. In that folder, activate `.venv`, install `requirements.txt`, then run:
+
+```powershell
+alembic upgrade head
+python seed_catalog.py
+python seed_lessons.py
+python reindex.py
+python seed_demo.py
+fastapi dev main.py
 ```
 
-The API runs at http://127.0.0.1:8000 and its interactive docs are at http://127.0.0.1:8000/docs.
+In the repository root, set `API_URL=http://localhost:8000`, `SITE_URL=http://localhost:3000`, and `NEXT_PUBLIC_WS_URL=ws://localhost:8000/ws` in `.env.local`, then run `npm ci` and `npm run dev`.
 
-Available endpoints:
-- `GET /`
-- `GET /courses?search=backend&sortBy=title&order=asc&limit=5&offset=0`
-- `GET /courses/{course_id}`
-- `POST /enrollments` with JSON body `{"studentName":"Nurzhan Example","email":"student@example.com","courseId":2}`
+## Verify
 
-The default CORS allowlist permits `http://localhost:3000` and `http://127.0.0.1:3000`. Override it with a comma-separated `CORS_ORIGINS` environment variable. The frontend API client uses `NEXT_PUBLIC_API_BASE_URL`, defaulting to `http://127.0.0.1:8000`.
+Run `npm run lint` and `npm run build` in the repository root. With a running local stack, install `requirements-check.txt` and run `python check_all.py` twice. In the API folder, run `alembic check` and `python -m compileall -q .`.
 
-## Run the database script
+The acceptance script now includes checks for the catalog, auth and access, admin CRUD, video upload and Range, progress, GraphQL, AI, WebSocket, security headers and frontend routes. It has not yet been run against the final integrated stack.
 
-Create a PostgreSQL database, then run:
+## Project status
 
-```bash
-psql -d course_catalog -f database/schema.sql
-```
+The local implementation includes registration, role and owner checks, course/lesson administration, protected video upload and range streaming, progress, ticket-based live counters, catalog filters and mock AI with an optional OpenAI provider. Public deployment and end-to-end acceptance remain unverified. See [docs/CONTINUE.md](docs/CONTINUE.md) for the handoff.
 
-The SQL file creates `courses`, `students`, and `enrollments`, adds indexes and constraints, seeds example courses, and contains sample join/aggregate queries. Review the example IDs before running the commented transaction with real student/course IDs.
-
-## Notes
-
-- The FastAPI service currently uses in-memory course and enrollment data for the REST API labs; the PostgreSQL schema is provided separately for Lab 6.
-- `EnrollForm` accepts a numeric API course ID. The existing catalog page uses slug-based local course IDs, so connect the form to a course only after mapping that course to its numeric API ID.
-- The API helper is available for components that should call the backend. The existing catalog page still uses its current local course data source unless a component is explicitly switched to `lib/api.ts`.
-- Run `npm run lint` and test both services locally before submitting.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROPOSAL.md](docs/PROPOSAL.md), [docs/DEMO.md](docs/DEMO.md), [docs/AI_USE.md](docs/AI_USE.md), and [docs/TEAM.md](docs/TEAM.md). The team must replace the placeholders in `docs/TEAM.md` with actual names, roles and reviewed pull requests.

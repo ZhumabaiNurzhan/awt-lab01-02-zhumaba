@@ -1,0 +1,62 @@
+name: Course Catalog CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm audit --omit=dev
+      - run: npm run build
+        env:
+          API_URL: http://localhost:8000
+          SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_WS_URL: ws://localhost:8000/ws
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt ruff pip-audit
+        working-directory: course-catalog-api
+      - run: ruff check --select E9,F63,F7,F82 .
+        working-directory: course-catalog-api
+      - run: python -m compileall -q .
+        working-directory: course-catalog-api
+      - run: pip-audit -r requirements.txt
+        working-directory: course-catalog-api
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-course-catalog-password
+      SECRET_KEY: ci-course-catalog-secret-key-at-least-32-characters-long
+      ENV: development
+      AI_MODE: mock
+      MAX_VIDEO_MB: 2
+      API_URL: http://localhost:8000
+      WEB_URL: http://localhost:3000
+      FRONTEND_ORIGIN: http://localhost:3000
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: admin-demo-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements-check.txt
+      - run: docker compose up --build --wait
+      - run: docker compose exec -T api alembic check
+      - run: python check_all.py
+      - if: always()
+        run: docker compose down -v
