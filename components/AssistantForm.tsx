@@ -6,6 +6,7 @@ import { ArrowRight, Bot, BookOpen, Check, CircleHelp, LoaderCircle, Search, Sen
 
 type Source = { courseId: string; title: string; score?: number; reason?: string };
 type Mode = "search" | "recommend" | "ask";
+type AiState = { mode: "mock" | "live"; provider?: string } | null;
 const modes: { id: Mode; title: string; subtitle: string; icon: typeof Search; hint: string; examples: string[] }[] = [
   { id: "search", title: "Найти курс", subtitle: "Поиск по теме", icon: Search, hint: "Например: React и frontend", examples: ["React и создание интерфейсов", "SQL и проектирование базы", "FastAPI для backend"] },
   { id: "recommend", title: "Подобрать мне", subtitle: "Рекомендации", icon: Sparkles, hint: "Напиши интересы через запятую", examples: ["Python, API, backend", "React, дизайн, frontend", "SQL, аналитика, базы данных"] },
@@ -19,16 +20,17 @@ export default function AssistantForm() {
   const [error, setError] = useState("");
   const [answer, setAnswer] = useState<string | null>(null);
   const [results, setResults] = useState<Source[]>([]);
+  const [aiState, setAiState] = useState<AiState>(null);
   const selected = modes.find(item => item.id === mode)!;
 
   function changeMode(next: Mode) {
-    setMode(next); setResults([]); setAnswer(null); setError("");
+    setMode(next); setResults([]); setAnswer(null); setError(""); setAiState(null);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (input.trim().length < (mode === "search" ? 2 : 3)) return;
-    setBusy(true); setError(""); setAnswer(null); setResults([]);
+    setBusy(true); setError(""); setAnswer(null); setResults([]); setAiState(null);
     try {
       const response = await fetch(`/api/assistant?${new URLSearchParams({ mode, q: input.trim() })}`, { method: "POST" });
       if (response.status === 401) throw new Error("Сначала войди в аккаунт, чтобы воспользоваться AI-помощником.");
@@ -38,8 +40,9 @@ export default function AssistantForm() {
       if (!response.ok) throw new Error("Не удалось получить ответ. Попробуй переформулировать запрос.");
       const data = await response.json();
       if (mode === "search") setResults(data as Source[]);
-      else if (mode === "ask") { setAnswer(data.answer); setResults(data.sources ?? []); }
+      else if (mode === "ask") { setAiState({ mode: data.mode, provider: data.provider }); setAnswer(data.answer); setResults(data.sources ?? []); }
       else {
+        setAiState({ mode: data.mode, provider: data.provider });
         const recommendations = await Promise.all((data.recommendations ?? []).map(async (item: { courseId: string; reason: string }) => {
           const courseResponse = await fetch(`/api/catalog/${encodeURIComponent(item.courseId)}`);
           const course = courseResponse.ok ? await courseResponse.json() as { title: string } : null;
@@ -54,7 +57,7 @@ export default function AssistantForm() {
   return <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px]">
     <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="border-b border-slate-100 px-5 py-5 sm:px-7 dark:border-slate-800">
-        <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300"><Bot className="size-5" /></span><div><h2 className="font-extrabold">Чем помочь?</h2><p className="mt-0.5 text-sm text-slate-500">Выбери задачу — подскажу следующий шаг.</p></div><span className="ml-auto hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 sm:flex dark:bg-emerald-400/10 dark:text-emerald-300"><span className="size-1.5 rounded-full bg-emerald-500" /> Готов помочь</span></div>
+        <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300"><Bot className="size-5" /></span><div><h2 className="font-extrabold">Чем помочь?</h2><p className="mt-0.5 text-sm text-slate-500">Задай вопрос или попроси подобрать курс по своей цели.</p></div><span className={`ml-auto hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold sm:flex ${aiState?.mode === "mock" ? "bg-amber-50 text-amber-800 dark:bg-amber-400/10 dark:text-amber-200" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"}`}><span className={`size-1.5 rounded-full ${aiState?.mode === "mock" ? "bg-amber-500" : "bg-emerald-500"}`} />{aiState?.mode === "mock" ? "Демо-ответы" : aiState?.mode === "live" ? `ИИ${aiState.provider ? ` · ${aiState.provider}` : " онлайн"}` : "Готов помочь"}</span></div>
       </div>
       <div className="p-4 sm:p-7">
         <div role="tablist" aria-label="Что сделать с AI-помощником" className="grid gap-2 sm:grid-cols-3">
@@ -73,7 +76,7 @@ export default function AssistantForm() {
         <div aria-live="polite" className="mt-6">
           {busy ? <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"><LoaderCircle className="size-4 animate-spin text-indigo-600" /> Анализирую каталог и подбираю ответ…</div> : null}
           {error ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-200"><p>{error}</p>{error.startsWith("Сначала войди") ? <Link href={`/login?next=${encodeURIComponent("/assistant")}`} className="mt-3 inline-flex items-center gap-2 font-bold underline underline-offset-4">Перейти ко входу <ArrowRight className="size-4" /></Link> : null}</div> : null}
-          {!busy && !error && answer !== null ? <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 dark:border-indigo-400/15 dark:bg-indigo-400/[.06]"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-indigo-700 dark:text-indigo-300">Ответ помощника</p><p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-200">{answer}</p></div> : null}
+          {!busy && !error && answer !== null ? <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 dark:border-indigo-400/15 dark:bg-indigo-400/[.06]"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-indigo-700 dark:text-indigo-300">Ответ помощника</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{answer}</p>{aiState?.mode === "mock" ? <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">Сейчас включён демо-режим с ограниченными ответами. Для полноценного ответа включи AI_MODE=live и перезапусти API.</p> : null}</div> : null}
           {!busy && !error && results.length > 0 ? <div className="mt-4 space-y-3"><div className="flex items-center justify-between"><h3 className="text-sm font-extrabold">{mode === "recommend" ? "Рекомендованные курсы" : mode === "ask" ? "Курсы по теме" : "Результаты поиска"}</h3><span className="text-xs font-semibold text-slate-400">{results.length} {results.length === 1 ? "курс" : "курса"}</span></div>{results.map(item => <Link key={item.courseId} href={`/courses/${item.courseId}`} className="group block rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-indigo-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-950 dark:hover:border-indigo-400/50"><div className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><BookOpen className="size-4" /></span><span className="min-w-0 flex-1"><span className="block font-bold text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300">{item.title}</span>{item.reason ? <span className="mt-1 block text-sm leading-5 text-slate-500 dark:text-slate-400">{item.reason}</span> : null}{typeof item.score === "number" ? <span className="mt-2 block text-xs font-medium text-slate-400">Совпадение по теме: {Math.round(item.score * 100)}%</span> : null}</span><ArrowRight className="mt-1 size-4 shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-indigo-600" /></div></Link>)}</div> : null}
           {!busy && !error && answer === null && results.length === 0 ? <div className="mt-6 flex items-start gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40"><span className="mt-0.5 text-slate-400"><Check className="size-4" /></span><p className="text-sm leading-6 text-slate-500 dark:text-slate-400"><span className="font-bold text-slate-700 dark:text-slate-200">Как это работает:</span> {mode === "search" ? "введи тему — покажу подходящие курсы и степень совпадения." : mode === "recommend" ? "напиши темы и навыки, которые хочешь освоить, — предложу варианты." : "опиши учебную цель — отвечу на основе доступных курсов и покажу источники."}</p></div> : null}
           {!busy && !error && (answer !== null || results.length > 0) && results.length === 0 ? <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Подходящих курсов не нашлось. Попробуй другой запрос или укажи более общую тему.</p> : null}

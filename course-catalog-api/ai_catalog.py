@@ -18,6 +18,20 @@ from services import ServiceError
 
 logger = logging.getLogger("course_catalog.ai")
 
+SEARCH_STOP_WORDS = {
+    "a", "an", "and", "are", "for", "how", "i", "in", "is", "me", "of", "the", "to", "want", "what", "with",
+    "а", "без", "бы", "в", "для", "есть", "и", "из", "как", "какие", "какой", "мне", "на", "начать", "по", "подскажи", "с", "чего", "чтобы", "это",
+    "изучать", "изучить", "курс", "курсы", "перечисли", "покажи", "подбери", "посоветуй", "нужно", "хочу", "что",
+}
+SEARCH_SYNONYMS = {
+    "backend": {"backend", "бекенд", "бэкенд", "сервер", "fastapi", "api", "python"},
+    "frontend": {"frontend", "фронтенд", "react", "nextjs", "typescript", "css"},
+    "database": {"database", "база", "базаданных", "postgresql", "postgres", "sql"},
+    "api": {"api", "апи", "rest", "graphql", "fastapi"},
+    "security": {"security", "безопасность", "защита", "websecurity"},
+    "ai": {"ai", "ии", "llm", "gemini", "openai", "модель"},
+}
+
 
 def content(course: Course) -> str:
     return f"{course.title} {course.description} {course.level}"
@@ -74,6 +88,16 @@ def similarity(a: list[float], b: list[float]) -> float:
     return sum(x*y for x, y in zip(a, b)) / denominator if denominator else 0.0
 
 
+def search_tokens(value: str) -> set[str]:
+    tokens = set(re.findall(r"[a-zа-яё0-9+#]+", value.casefold())) - SEARCH_STOP_WORDS
+    expanded = set(tokens)
+    for token in tokens:
+        for group in SEARCH_SYNONYMS.values():
+            if token in group:
+                expanded.update(group)
+    return expanded
+
+
 def similar(db: Session, course_id: str, limit: int) -> list[dict]:
     source = db.get(CourseEmbedding, course_id)
     if source is None or source.model != model_name():
@@ -88,10 +112,18 @@ def similar(db: Session, course_id: str, limit: int) -> list[dict]:
 
 def search(db: Session, query: str, limit: int) -> list[dict]:
     query_vector = vector(query)
+    query_terms = search_tokens(query)
     rows = db.execute(select(Course, CourseEmbedding).join(CourseEmbedding)).all()
-    results = [{"courseId": course.id, "title": course.title,
-                "score": round(similarity(query_vector, entry.embedding), 4)}
-               for course, entry in rows if entry.model == model_name()]
+    results = []
+    for course, entry in rows:
+        if entry.model != model_name():
+            continue
+        vector_score = similarity(query_vector, entry.embedding)
+        course_terms = search_tokens(content(course))
+        direct_score = len(query_terms & course_terms) / max(1, len(query_terms))
+        lexical_score = min(1.0, direct_score * 0.9)
+        score = max(vector_score, lexical_score)
+        results.append({"courseId": course.id, "title": course.title, "score": round(score, 4)})
     return sorted((row for row in results if row["score"] >= settings.search_min_score),
                   key=lambda row: (-row["score"], row["courseId"]))[:limit]
 
@@ -108,7 +140,7 @@ class Recommendations(BaseModel):
 def recommend(db: Session, interests: str, excluded: set[str]) -> dict:
     candidates = [row for row in search(db, interests, 10) if row["courseId"] not in excluded][:5]
     if not candidates:
-        return {"recommendations": [], "mode": settings.ai_mode, "model": model_name()}
+        return {"recommendations": [], "mode": settings.ai_mode, "provider": settings.ai_provider, "model": model_name()}
     if settings.ai_mode == "mock":
         data = Recommendations(recommendations=[Recommendation(courseId=r["courseId"], reason=f"Related to {interests[:180]}") for r in candidates])
     allowed = {r["courseId"] for r in candidates}
@@ -130,7 +162,7 @@ def recommend(db: Session, interests: str, excluded: set[str]) -> dict:
     ids = [r.courseId for r in data.recommendations]
     if len(ids) != len(set(ids)) or not set(ids) <= allowed:
         raise ServiceError("AI_BAD_RESPONSE", "AI service returned an invalid response")
-    return {**data.model_dump(), "mode": settings.ai_mode, "model": model_name()}
+    return {**data.model_dump(), "mode": settings.ai_mode, "provider": settings.ai_provider, "model": model_name()}
 
 
 def live_response(question: str, candidates: list[dict], schema):
@@ -140,7 +172,8 @@ def live_response(question: str, candidates: list[dict], schema):
         try:
             from google import genai
             client = genai.Client(api_key=settings.gemini_api_key, http_options={"timeout": 20000})
-            prompt = (Path(__file__).parent / "prompts" / "advisor.md").read_text(encoding="utf-8")
+            prompt_name = "recommendations.md" if schema is Recommendations else "advisor.md"
+            prompt = (Path(__file__).parent / "prompts" / prompt_name).read_text(encoding="utf-8")
             started = perf_counter()
             models = list(dict.fromkeys([settings.gemini_model, "gemini-3.6-flash"]))
             last_error = None
@@ -173,9 +206,10 @@ def live_response(question: str, candidates: list[dict], schema):
     try:
         from openai import OpenAI
         client = OpenAI(api_key=settings.openai_api_key, timeout=20, max_retries=1)
-        prompt = (Path(__file__).parent / "prompts" / "advisor.md").read_text(encoding="utf-8")
+        prompt_name = "recommendations.md" if schema is Recommendations else "advisor.md"
+        prompt = (Path(__file__).parent / "prompts" / prompt_name).read_text(encoding="utf-8")
         started = perf_counter()
-        response = client.responses.parse(model=settings.openai_model, max_output_tokens=800,
+        response = client.responses.parse(model=settings.openai_model, max_output_tokens=1300,
             input=[{"role": "system", "content": prompt},
                    {"role": "user", "content": json.dumps({"question": question, "courses": candidates}, ensure_ascii=False)}], text_format=schema)
         usage = response.usage
@@ -192,22 +226,40 @@ def live_response(question: str, candidates: list[dict], schema):
 
 
 class Answer(BaseModel):
-    answer: str
+    answer: str = Field(min_length=20, max_length=1800)
+    courseIds: list[str] = Field(default_factory=list, max_length=12)
 
 
 def answer(db: Session, question: str) -> dict:
-    sources = search(db, question, 4)
+    sources = search(db, question, 8)
     if not sources and settings.ai_mode == "mock":
-        return {"answer": "There are no suitable courses in the catalog", "sources": []}
+        return {"answer": "В каталоге не нашлось точного совпадения. Попробуй назвать технологию или цель обучения — например, backend, Python, React или SQL.", "sources": [], "mode": settings.ai_mode, "provider": settings.ai_provider, "model": model_name()}
     if settings.ai_mode == "mock":
-        result = Answer(answer="Courses related to your question: " + ", ".join(s["title"] for s in sources))
+        titles = ", ".join(s["title"] for s in sources[:4])
+        result = Answer(answer=f"По теме запроса в каталоге есть такие курсы: {titles}. Открой карточку курса, чтобы посмотреть программу, уровень и уроки.", courseIds=[s["courseId"] for s in sources[:4]])
     else:
-        source_ids = [s["courseId"] for s in sources]
-        if not source_ids:
-            source_ids = list(db.scalars(select(Course.id).order_by(Course.title).limit(12)))
-        courses = {course.id: course for course in db.scalars(select(Course).where(Course.id.in_(source_ids)))}
-        public_sources = [{"courseId": item["courseId"], "title": courses[item["courseId"]].title,
-            "description": courses[item["courseId"]].description, "credits": courses[item["courseId"]].credits,
-            "level": courses[item["courseId"]].level, "score": item["score"]} for item in sources if item["courseId"] in courses]
-        result = live_response(question, public_sources, Answer)
-    return {"answer": result.answer, "sources": sources}
+        catalog = list(db.scalars(select(Course).order_by(Course.title).limit(30)))
+        allowed = {course.id for course in catalog}
+        source_scores = {item["courseId"]: item["score"] for item in sources}
+        public_sources = [{"courseId": course.id, "title": course.title, "description": course.description,
+            "credits": course.credits, "level": course.level, "score": source_scores.get(course.id)} for course in catalog]
+        result = None
+        for attempt in range(2):
+            try:
+                candidate = live_response(question, public_sources, Answer)
+            except ServiceError as error:
+                if error.code == "AI_BAD_RESPONSE" and attempt == 0:
+                    continue
+                raise
+            if len(candidate.courseIds) == len(set(candidate.courseIds)) and set(candidate.courseIds) <= allowed:
+                result = candidate
+                break
+        if result is None:
+            raise ServiceError("AI_BAD_RESPONSE", "AI service returned an invalid response")
+        selected = set(result.courseIds)
+        sources = [item for item in sources if item["courseId"] in selected]
+        if not sources:
+            by_id = {course.id: course for course in catalog}
+            sources = [{"courseId": course_id, "title": by_id[course_id].title, "score": source_scores.get(course_id, 0.0)}
+                       for course_id in result.courseIds if course_id in by_id]
+    return {"answer": result.answer, "sources": sources, "mode": settings.ai_mode, "provider": settings.ai_provider, "model": model_name()}

@@ -25,7 +25,7 @@ Local demo sign-ins:
 
 These accounts are created only when `ENV=development`. Production startup does not seed demo users; it creates the first administrator from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
-The AI assistant runs in mock mode by default and needs no provider key. To use Google AI Studio, set `AI_MODE=live`, `AI_PROVIDER=gemini`, and `GEMINI_API_KEY` in the root `.env` for Docker Compose. For direct API runs, put the same settings in `course-catalog-api/.env`. The default Gemini model is `gemini-3.5-flash-lite`; the API falls back to `gemini-3.6-flash` if needed. OpenAI is also supported with `AI_PROVIDER=openai` and `OPENAI_API_KEY`. Never put provider keys in `NEXT_PUBLIC_*` variables or commit them.
+The AI assistant runs in mock mode by default and needs no provider key. Mock mode is labelled in the interface and returns limited catalog hints. For complete answers grounded in the catalog, use Google AI Studio: set `AI_MODE=live`, `AI_PROVIDER=gemini`, and `GEMINI_API_KEY` in the root `.env` for Docker Compose. For direct API runs, put the same settings in `course-catalog-api/.env`. The assistant answers in the user's language, receives the full catalog for questions, and validates course references against real catalog IDs. The default Gemini model is `gemini-3.5-flash-lite`; the API falls back to `gemini-3.6-flash` if needed. OpenAI is also supported with `AI_PROVIDER=openai` and `OPENAI_API_KEY`. Never put provider keys in `NEXT_PUBLIC_*` variables or commit them.
 
 Before a public deployment, set a unique PostgreSQL password, a random `SECRET_KEY` with at least 32 characters, `ENV=production`, `FRONTEND_ORIGIN`, `SITE_URL`, and an HTTPS `NEXT_PUBLIC_WS_URL`. Configure persistent storage for PostgreSQL and videos. Do not commit `.env` or put secrets in `NEXT_PUBLIC_*` values.
 
@@ -54,4 +54,4 @@ The acceptance script now includes checks for the catalog, auth and access, admi
 
 The local implementation includes registration, role and owner checks, course/lesson administration, protected video upload and range streaming, progress, ticket-based live counters, catalog filters, mock AI, and optional live OpenAI and Gemini providers. Gemini live answers and recommendations have been verified locally. Full integrated acceptance and public deployment remain pending. See [docs/CONTINUE.md](docs/CONTINUE.md) for the handoff.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROPOSAL.md](docs/PROPOSAL.md), [docs/DEMO.md](docs/DEMO.md), [docs/AI_USE.md](docs/AI_USE.md), and [docs/TEAM.md](docs/TEAM.md). The team must replace the placeholders in `docs/TEAM.md` with actual names, roles and reviewed pull requests.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROPOSAL.md](docs/PROPOSAL.md), [docs/DEMO.md](docs/DEMO.md), and [docs/TEAM.md](docs/TEAM.md). The team must replace the placeholders in `docs/TEAM.md` with actual names, roles and reviewed pull requests.

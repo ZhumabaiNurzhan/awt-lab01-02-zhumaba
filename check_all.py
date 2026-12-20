@@ -266,7 +266,7 @@ def run() -> None:
         answer = request("POST", "/ai/ask", headers=headers(student_token), json={"question": "React frontend course"})
         check("AI answer includes sources", bool(answer and answer.status_code == 200 and "answer" in answer.json() and "sources" in answer.json()), "answer/sources")
         no_match = request("POST", "/ai/ask", headers=headers(student_token), json={"question": "qzxjkvbnmzzxqjvkvbnnm"})
-        check("AI no-match uses fixed answer", bool(no_match and no_match.status_code == 200 and no_match.json().get("answer") == "There are no suitable courses in the catalog" and no_match.json().get("sources") == []), "fixed response")
+        check("AI no-match explains catalog limits in Russian", bool(no_match and no_match.status_code == 200 and no_match.json().get("answer", "").startswith("В каталоге не нашлось") and no_match.json().get("sources") == [] and no_match.json().get("mode") == "mock"), "localized demo response")
         check_status("AI question rejects short input", request("POST", "/ai/ask", headers=headers(student_token), json={"question": "x"}), 422)
         if limiter_token:
             limit_statuses = []
