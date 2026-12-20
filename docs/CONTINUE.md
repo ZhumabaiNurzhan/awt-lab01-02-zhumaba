@@ -1,6 +1,6 @@
 # Final project status
 
-Project: `C:\Users\freef\course-catalog`. Final project changes remain uncommitted.
+Project: `C:\Users\freef\course-catalog`. The final-project changes are committed locally on `main`. GitHub rejected the push because the configured personal access token lacks the `workflow` scope required for `.github/workflows/ci.yml`.
 
 ## Implemented in the working tree
 
@@ -31,11 +31,11 @@ Project: `C:\Users\freef\course-catalog`. Final project changes remain uncommitt
 2. Confirm that the earlier API key pasted into chat has been revoked. Keep the replacement key only in the ignored local `.env`.
 3. Deploy to a public HTTPS host and configure production origins, WebSocket URL, persistent database/video storage and administrator credentials. No deployment host or account was provided.
 4. Fill real names, responsibilities and reviewed PR links in `docs/TEAM.md`; the current table has placeholders because no team details were supplied.
-5. Review the semantic-search threshold claims with your team and make the final commits. No final-project commit has been made yet.
+5. Review the semantic-search threshold claims with your team, add the missing `workflow` scope to the GitHub credential, and push the committed `main` branch.
 
 ## Local next steps
 
 1. Confirm the exposed earlier key is revoked. Keep the currently configured replacement out of Git and chat.
 2. With port 3000 available, run `docker compose up -d --build --wait` from the project root.
 3. Run `python check_all.py` from the project root twice, then `docker compose exec api alembic check`.
-4. Fill the team table, review the design claims, and use `git log --oneline` to confirm the final commit history before submission.
+4. Fill the team table, review the design claims, and push `main` after GitHub accepts a credential with the required `workflow` scope.
