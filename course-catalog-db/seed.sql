@@ -24,4 +24,3 @@ INSERT INTO enrollments (course_id, student_id) VALUES
   ('backend-fastapi', 2),
   ('ai-integration',  2),
   ('ai-integration',  3);
-

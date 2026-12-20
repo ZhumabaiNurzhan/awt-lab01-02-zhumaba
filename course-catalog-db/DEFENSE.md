@@ -80,5 +80,3 @@ psql -h localhost -U catalog_app -d course_catalog
 ## 4. Что открыть в редакторе
 
 Для демонстрации держи рядом `schema.sql`, `seed.sql`, `queries.sql`, `experiments/idx_data.sql`, `README.md` и этот файл. На GitHub должны быть видны Mermaid ER-диаграмма, история минимум из шести осмысленных коммитов и эти SQL-файлы.
-
-

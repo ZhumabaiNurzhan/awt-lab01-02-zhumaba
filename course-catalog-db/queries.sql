@@ -68,4 +68,3 @@ JOIN enrollments e ON e.student_id = s.id
 GROUP BY s.id, s.name
 HAVING count(*) > 1
 ORDER BY courses DESC;
-

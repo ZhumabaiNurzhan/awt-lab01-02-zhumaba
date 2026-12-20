@@ -1,4 +1,4 @@
-# course-catalog-db
+﻿# course-catalog-db
 
 PostgreSQL database schema for the course catalog (Lab 6, Advanced Web Technologies). The repository creates the normalized catalog, loads six courses, three students, and six enrollments, and includes SQL for the catalog API routes. PostgreSQL 16 or newer and `psql` are required. Lab 6 connects to PostgreSQL directly; it does not connect the Next.js or FastAPI projects to the database yet.
 
@@ -199,4 +199,3 @@ The interpolated input `x' OR '1'='1` turns the unsafe condition true and return
 ## Submission
 
 The lab is submitted as its own `course-catalog-db` GitHub repository, separate from the Next.js and FastAPI repositories. The assignment asks for at least six meaningful commits. After creating an empty GitHub repository, set it as `origin`, then push the `main` branch. Do not commit real database passwords in an actual project.
-

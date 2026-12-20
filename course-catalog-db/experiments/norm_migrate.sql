@@ -1,6 +1,3 @@
--- Load the flat registration facts into the normalized schema.
--- Run schema.sql in norm_demo first, then run this file.
-
 INSERT INTO students (name, email)
 SELECT student_name, student_email
 FROM registrations
@@ -17,4 +14,3 @@ SELECT r.course_id, s.id
 FROM registrations r
 JOIN students s ON s.email = r.student_email
 ORDER BY r.id;
-

@@ -1,4 +1,3 @@
--- norm_demo.sql: a deliberately flat table for normalization experiments
 DROP TABLE IF EXISTS registrations;
 
 CREATE TABLE registrations (
@@ -24,4 +23,3 @@ INSERT INTO registrations
    'ai-integration', 'AI/LLM Integration', 5),
   ('Asel Omarova', 'asel@example.com',
    'ai-integration', 'AI/LLM Integration', 5);
-

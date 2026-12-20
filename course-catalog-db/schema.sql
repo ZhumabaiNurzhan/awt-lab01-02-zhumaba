@@ -26,4 +26,3 @@ CREATE TABLE enrollments (
 );
 
 CREATE INDEX enrollments_student_id_idx ON enrollments (student_id);
-

@@ -1,5 +1,3 @@
--- Demonstrate update, delete, and insert anomalies in the flat registrations table.
-
 -- Update anomaly: one course title now disagrees with the other row.
 BEGIN;
 UPDATE registrations
@@ -25,4 +23,3 @@ SELECT student_name, course_id
 FROM registrations
 WHERE course_id = 'web-security';
 ROLLBACK;
-
